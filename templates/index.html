@@ -1,0 +1,465 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Netmiko Console · Cisco IOS Runner</title>
+    <style>
+      :root {
+        --bg: #0b1020;
+        --panel: #11182c;
+        --panel-2: #0d1324;
+        --border: rgba(148, 163, 184, 0.16);
+        --text: #e2e8f0;
+        --muted: #94a3b8;
+        --accent: #38bdf8;
+        --accent-2: #22d3ee;
+        --success: #22c55e;
+        --danger: #f43f5e;
+        --radius: 14px;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0;
+        min-height: 100vh;
+        font-family: Inter, ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+        color: var(--text);
+        background:
+          radial-gradient(900px 500px at 10% -10%, rgba(56, 189, 248, 0.16), transparent 60%),
+          radial-gradient(800px 500px at 95% 0%, rgba(34, 211, 238, 0.12), transparent 55%),
+          var(--bg);
+      }
+
+      .container {
+        max-width: 1240px;
+        margin: 0 auto;
+        padding: 28px 20px 56px;
+      }
+
+      .topbar {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+        margin-bottom: 24px;
+      }
+
+      .brand {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+      }
+
+      .brand-badge {
+        width: 44px;
+        height: 44px;
+        border-radius: 12px;
+        display: grid;
+        place-items: center;
+        background: linear-gradient(135deg, rgba(56, 189, 248, 0.22), rgba(34, 211, 238, 0.08));
+        border: 1px solid rgba(56, 189, 248, 0.35);
+        color: var(--accent-2);
+        font-weight: 700;
+        font-size: 15px;
+        letter-spacing: 0.04em;
+      }
+
+      h1 {
+        margin: 0;
+        font-size: 1.35rem;
+        letter-spacing: -0.02em;
+      }
+
+      .subtitle {
+        margin: 3px 0 0;
+        color: var(--muted);
+        font-size: 0.9rem;
+      }
+
+      .status-pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        padding: 8px 14px;
+        border-radius: 999px;
+        font-size: 0.85rem;
+        font-weight: 600;
+        border: 1px solid var(--border);
+        background: var(--panel);
+      }
+
+      .dot {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: var(--accent);
+        box-shadow: 0 0 10px var(--accent);
+      }
+
+      .status-pill.error .dot {
+        background: var(--danger);
+        box-shadow: 0 0 10px var(--danger);
+      }
+
+      .status-pill.ok .dot {
+        background: var(--success);
+        box-shadow: 0 0 10px var(--success);
+      }
+
+      .grid {
+        display: grid;
+        grid-template-columns: 380px minmax(0, 1fr);
+        gap: 22px;
+        align-items: start;
+      }
+
+      @media (max-width: 960px) {
+        .grid {
+          grid-template-columns: 1fr;
+        }
+      }
+
+      .card {
+        background: linear-gradient(180deg, rgba(255, 255, 255, 0.02), transparent 35%), var(--panel);
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
+        padding: 20px;
+        box-shadow: 0 18px 40px rgba(0, 0, 0, 0.28);
+      }
+
+      .card-title {
+        margin: 0 0 14px;
+        font-size: 1rem;
+        font-weight: 600;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+      }
+
+      .field {
+        margin-bottom: 13px;
+      }
+
+      .row-2 {
+        display: grid;
+        grid-template-columns: 1fr 115px;
+        gap: 10px;
+      }
+
+      label {
+        display: block;
+        font-size: 0.8rem;
+        font-weight: 600;
+        color: var(--muted);
+        margin-bottom: 6px;
+      }
+
+      input,
+      select {
+        width: 100%;
+        padding: 10px 12px;
+        border-radius: 10px;
+        border: 1px solid var(--border);
+        background: var(--panel-2);
+        color: var(--text);
+        font-size: 0.92rem;
+        outline: none;
+        transition: border-color 0.15s ease, box-shadow 0.15s ease;
+      }
+
+      input:focus,
+      select:focus {
+        border-color: var(--accent);
+        box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.16);
+      }
+
+      .btn {
+        width: 100%;
+        margin-top: 6px;
+        padding: 11px 16px;
+        border: 0;
+        border-radius: 10px;
+        font-size: 0.95rem;
+        font-weight: 700;
+        color: #06101d;
+        background: linear-gradient(135deg, var(--accent), var(--accent-2));
+        cursor: pointer;
+        transition: transform 0.12s ease, filter 0.15s ease;
+      }
+
+      .btn:hover {
+        filter: brightness(1.06);
+      }
+
+      .btn:active {
+        transform: translateY(1px);
+      }
+
+      .btn:disabled {
+        opacity: 0.65;
+        cursor: wait;
+      }
+
+      .alert {
+        margin-bottom: 16px;
+        padding: 14px 16px;
+        border-radius: 12px;
+        border: 1px solid rgba(244, 63, 94, 0.4);
+        background: rgba(244, 63, 94, 0.12);
+        color: #fecdd3;
+        font-size: 0.9rem;
+        line-height: 1.45;
+      }
+
+      .output-toolbar {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        margin-bottom: 14px;
+      }
+
+      .tabs {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+      }
+
+      .tab {
+        padding: 7px 12px;
+        border-radius: 9px;
+        border: 1px solid var(--border);
+        background: var(--panel-2);
+        color: var(--muted);
+        font-size: 0.82rem;
+        font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+        cursor: pointer;
+      }
+
+      .tab.active {
+        color: var(--text);
+        border-color: rgba(56, 189, 248, 0.55);
+        background: rgba(56, 189, 248, 0.14);
+      }
+
+      .ghost-btn {
+        padding: 7px 12px;
+        border-radius: 9px;
+        border: 1px solid var(--border);
+        background: transparent;
+        color: var(--text);
+        font-size: 0.82rem;
+        font-weight: 600;
+        cursor: pointer;
+      }
+
+      .ghost-btn:hover {
+        border-color: var(--accent);
+      }
+
+      .cmd-block {
+        border: 1px solid var(--border);
+        border-radius: 12px;
+        overflow: hidden;
+        background: #070b16;
+        margin-bottom: 14px;
+      }
+
+      .cmd-block.hidden {
+        display: none;
+      }
+
+      .cmd-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 10px 14px;
+        background: rgba(15, 23, 42, 0.9);
+        border-bottom: 1px solid var(--border);
+        font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+        font-size: 0.85rem;
+        color: var(--accent-2);
+      }
+
+      pre {
+        margin: 0;
+        padding: 16px;
+        font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+        font-size: 0.84rem;
+        line-height: 1.55;
+        color: #dbeafe;
+        overflow-x: auto;
+        white-space: pre;
+      }
+
+      .empty {
+        text-align: center;
+        padding: 54px 20px;
+        color: var(--muted);
+        border: 1px dashed var(--border);
+        border-radius: 12px;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="container">
+      <div class="topbar">
+        <div class="brand">
+          <div class="brand-badge">IOS</div>
+          <div>
+            <h1>Network Automation Console</h1>
+            <p class="subtitle">Flask + Netmiko runner for EVE-NG Cisco IOL L3</p>
+          </div>
+        </div>
+
+        {% if error %}
+          <div class="status-pill error"><span class="dot"></span>Connection Error</div>
+        {% elif results %}
+          <div class="status-pill ok"><span class="dot"></span>{{ results|length }} Commands Captured</div>
+        {% else %}
+          <div class="status-pill"><span class="dot"></span>Ready · {{ form.ip }}:{{ form.port }}</div>
+        {% endif %}
+      </div>
+
+      <div class="grid">
+        <section class="card">
+          <h2 class="card-title">Target Device</h2>
+
+          <form method="post" id="runner-form">
+            <div class="field">
+              <label for="device_type">Connection Type</label>
+              <select id="device_type" name="device_type">
+                <option value="cisco_ios_telnet" {% if form.device_type == "cisco_ios_telnet" %}selected{% endif %}>
+                  Telnet (cisco_ios_telnet)
+                </option>
+                <option value="cisco_ios" {% if form.device_type == "cisco_ios" %}selected{% endif %}>
+                  SSH (cisco_ios)
+                </option>
+              </select>
+            </div>
+
+            <div class="row-2">
+              <div class="field">
+                <label for="ip">Host / Router IP</label>
+                <input id="ip" name="ip" type="text" value="{{ form.ip }}" required />
+              </div>
+              <div class="field">
+                <label for="port">Port</label>
+                <input id="port" name="port" type="number" value="{{ form.port }}" required />
+              </div>
+            </div>
+
+            <div class="field">
+              <label for="username">Username</label>
+              <input id="username" name="username" type="text" value="{{ form.username }}" required />
+            </div>
+
+            <div class="field">
+              <label for="password">Password</label>
+              <input id="password" name="password" type="password" value="{{ form.password }}" required />
+            </div>
+
+            <div class="field">
+              <label for="secret">Enable Secret (Optional)</label>
+              <input id="secret" name="secret" type="password" value="{{ form.secret }}" />
+            </div>
+
+            <button class="btn" type="submit" id="run-btn">Run Commands</button>
+          </form>
+        </section>
+
+        <section class="card">
+          <h2 class="card-title">Command Output</h2>
+
+          {% if error %}
+            <div class="alert">{{ error }}</div>
+          {% endif %}
+
+          {% if results %}
+            <div class="output-toolbar">
+              <div class="tabs" role="tablist">
+                <button type="button" class="tab active" data-target="all">All ({{ results|length }})</button>
+                {% for cmd in results.keys() %}
+                  <button type="button" class="tab" data-target="cmd-{{ loop.index }}">{{ cmd }}</button>
+                {% endfor %}
+              </div>
+              <button type="button" class="ghost-btn" id="copy-all">Copy All</button>
+            </div>
+
+            {% for cmd, output in results.items() %}
+              <div class="cmd-block" id="cmd-{{ loop.index }}">
+                <div class="cmd-header">
+                  <span>$ {{ cmd }}</span>
+                  <button type="button" class="ghost-btn copy-one" data-copy-id="pre-{{ loop.index }}">Copy</button>
+                </div>
+                <pre id="pre-{{ loop.index }}">{{ output }}</pre>
+              </div>
+            {% endfor %}
+          {% else %}
+            <div class="empty">
+              No command output yet. Verify <strong>R1</strong> is running in EVE-NG, then click <strong>Run Commands</strong>.
+            </div>
+          {% endif %}
+        </section>
+      </div>
+    </div>
+
+    <script>
+      const form = document.getElementById("runner-form");
+      const runBtn = document.getElementById("run-btn");
+      if (form && runBtn) {
+        form.addEventListener("submit", () => {
+          runBtn.disabled = true;
+          runBtn.textContent = "Connecting & Running...";
+        });
+      }
+
+      const tabs = document.querySelectorAll(".tab");
+      const blocks = document.querySelectorAll(".cmd-block");
+      tabs.forEach((tab) => {
+        tab.addEventListener("click", () => {
+          tabs.forEach((t) => t.classList.remove("active"));
+          tab.classList.add("active");
+          const target = tab.dataset.target;
+          blocks.forEach((block) => {
+            block.classList.toggle("hidden", target !== "all" && block.id !== target);
+          });
+        });
+      });
+
+      document.querySelectorAll(".copy-one").forEach((btn) => {
+        btn.addEventListener("click", async () => {
+          const pre = document.getElementById(btn.dataset.copyId);
+          if (!pre) return;
+          await navigator.clipboard.writeText(pre.innerText);
+          const prev = btn.textContent;
+          btn.textContent = "Copied";
+          setTimeout(() => (btn.textContent = prev), 1200);
+        });
+      });
+
+      const copyAll = document.getElementById("copy-all");
+      if (copyAll) {
+        copyAll.addEventListener("click", async () => {
+          const text = Array.from(document.querySelectorAll(".cmd-block"))
+            .map((b) => {
+              const title = b.querySelector(".cmd-header span")?.innerText || "";
+              const body = b.querySelector("pre")?.innerText || "";
+              return `${title}\n${body}`;
+            })
+            .join("\n\n");
+          await navigator.clipboard.writeText(text);
+          const prev = copyAll.textContent;
+          copyAll.textContent = "Copied All";
+          setTimeout(() => (copyAll.textContent = prev), 1200);
+        });
+      }
+    </script>
+  </body>
+</html>
